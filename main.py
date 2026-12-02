@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlparse
 import fluidsynth
 import numpy as np
 
-VERSION = "0.13.2"
+VERSION = "0.13.3"
 
 SOUNDFONT = "/usr/share/sounds/sf2/TimGM6mb.sf2"
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -297,7 +297,13 @@ def pick_chord(allowed: list[str] | None = None) -> tuple[str, list[int]]:
     intervals = CHORD_TYPES[name]
     max_offset = max(intervals)
     root = random.randint(LOWEST_MIDI_NOTE, HIGHEST_MIDI_NOTE - max_offset)
-    return name, [root + i for i in intervals]
+    notes = [root + i for i in intervals]
+    if len(notes) == 3:
+        # Every chord plays 4 notes: triads get one randomly chosen tone doubled
+        # (same pitch, so the doubling is a unison).
+        notes.append(random.choice(notes))
+        notes.sort()
+    return name, notes
 
 
 def apply_chord_inversion(notes: list[int]) -> list[int]:
