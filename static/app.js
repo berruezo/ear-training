@@ -1117,13 +1117,17 @@ function spellChordAsPlayed(rootMidi, chordType, sounded) {
   if (!intervals) return null;
   const rootLetter = LETTER_OF_SEMITONE[((rootMidi % 12) + 12) % 12];
   const pc = n => ((n % 12) + 12) % 12;
+  // One entry per sounded note, so a tone doubled at another octave (triads
+  // are padded to 4 notes) is drawn as well. Every chord tone must be present.
   const result = [];
-  for (let k = 0; k < intervals.length; k++) {
-    const tonePc = pc(rootMidi + intervals[k]);
-    const m = sounded.find(n => pc(n) === tonePc);
-    if (m === undefined) return null;
+  const seen = new Set();
+  for (const m of sounded) {
+    const k = intervals.findIndex(iv => pc(rootMidi + iv) === pc(m));
+    if (k < 0) return null;
+    seen.add(k);
     result.push(spellNoteNear(m, (rootLetter + 2 * k) % 7));
   }
+  if (seen.size !== intervals.length) return null;
   return result.sort((a, b) => a.midi - b.midi);
 }
 

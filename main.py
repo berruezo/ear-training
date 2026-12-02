@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlparse
 import fluidsynth
 import numpy as np
 
-VERSION = "0.13.3"
+VERSION = "0.13.4"
 
 SOUNDFONT = "/usr/share/sounds/sf2/TimGM6mb.sf2"
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -295,13 +295,15 @@ def pick_chord(allowed: list[str] | None = None) -> tuple[str, list[int]]:
     pool = [c for c in (allowed or []) if c in CHORD_TYPES] or list(CHORD_TYPES.keys())
     name = random.choice(pool)
     intervals = CHORD_TYPES[name]
-    max_offset = max(intervals)
+    # Triads get one tone doubled an octave up, so reserve room for that +12.
+    doubled = len(intervals) == 3
+    max_offset = max(intervals) + (12 if doubled else 0)
     root = random.randint(LOWEST_MIDI_NOTE, HIGHEST_MIDI_NOTE - max_offset)
     notes = [root + i for i in intervals]
-    if len(notes) == 3:
-        # Every chord plays 4 notes: triads get one randomly chosen tone doubled
-        # (same pitch, so the doubling is a unison).
-        notes.append(random.choice(notes))
+    if doubled:
+        # Every chord plays 4 notes: a randomly chosen triad tone is repeated
+        # one octave higher (e.g. C major -> C4 E4 G4 C5).
+        notes.append(random.choice(notes) + 12)
         notes.sort()
     return name, notes
 
